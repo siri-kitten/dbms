@@ -1,0 +1,112 @@
+Schema:
+Student(student_id, name, dept_id, marks)
+Department(dept_id, dept_name)
+Exam(exam_id, student_id, subject, marks)
+
+a) Create tables with constraints 
+b) Add CHECK (marks between 0 and 100) 
+c) Drop a column and add it again
+d) Insert 5 students 
+e) Update marks by adding grace marks 
+f) Delete failed students (marks < 35)
+g) Find average marks per department 
+h) Count students per department 
+i) Find highest marks
+
+
+-- a) Create tables with constraints
+
+CREATE TABLE Department (
+    dept_id    INT PRIMARY KEY,
+    dept_name  VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Student (
+    student_id  INT PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL,
+    dept_id     INT,
+    marks       INT,
+    CONSTRAINT fk_student_dept
+        FOREIGN KEY (dept_id) REFERENCES Department(dept_id)
+);
+
+CREATE TABLE Exam (
+    exam_id     INT PRIMARY KEY,
+    student_id  INT,
+    subject     VARCHAR(100) NOT NULL,
+    marks       INT,
+    CONSTRAINT fk_exam_student
+        FOREIGN KEY (student_id) REFERENCES Student(student_id)
+);
+
+
+-- b) Add CHECK (marks between 0 and 100)
+-- Note: In MySQL 8.0.16+ CHECK constraints are enforced; earlier versions accept but ignore them
+ALTER TABLE Student
+ADD CONSTRAINT chk_student_marks
+CHECK (marks BETWEEN 0 AND 100);
+
+ALTER TABLE Exam
+ADD CONSTRAINT chk_exam_marks
+CHECK (marks BETWEEN 0 AND 100);
+
+
+-- Insert department records
+INSERT INTO Department VALUES (1, 'Computer Science');
+INSERT INTO Department VALUES (2, 'Electronics');
+INSERT INTO Department VALUES (3, 'Mechanical');
+INSERT INTO Department VALUES (4, 'Civil');
+INSERT INTO Department VALUES (5, 'IT');
+
+
+-- d) Insert 5 students
+INSERT INTO Student VALUES (101, 'Amit', 1, 78);
+INSERT INTO Student VALUES (102, 'Neha', 2, 65);
+INSERT INTO Student VALUES (103, 'Rahul', 1, 44);
+INSERT INTO Student VALUES (104, 'Pooja', 3, 92);
+INSERT INTO Student VALUES (105, 'Karan', 5, 31);
+
+COMMIT;
+
+
+-- c) Drop a column and add it again
+ALTER TABLE Student ADD COLUMN grade VARCHAR(2);
+ALTER TABLE Student DROP COLUMN grade;
+ALTER TABLE Student ADD COLUMN grade VARCHAR(2);
+
+
+-- e) Update marks by adding grace marks (add 5 grace marks, cap at 100)
+UPDATE Student
+SET marks = marks + 5
+WHERE marks + 5 <= 100;
+
+COMMIT;
+
+
+-- f) Delete failed students (marks < 35)
+DELETE FROM Student
+WHERE marks < 35;
+
+COMMIT;
+
+
+-- g) Find average marks per department
+SELECT d.dept_id, d.dept_name, AVG(s.marks) AS average_marks
+FROM Department d
+LEFT JOIN Student s ON d.dept_id = s.dept_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;
+
+
+-- h) Count students per department
+SELECT d.dept_id, d.dept_name, COUNT(s.student_id) AS total_students
+FROM Department d
+LEFT JOIN Student s ON d.dept_id = s.dept_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;
+
+
+-- i) Find highest marks
+SELECT student_id, name, dept_id, marks
+FROM Student
+WHERE marks = (SELECT MAX(marks) FROM Student);

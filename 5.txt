@@ -1,0 +1,80 @@
+Consider tables:
+Employee(emp_id, name, dept_id, salary, joining_date)
+Department(dept_id, dept_name)
+Write SQL queries to:
+1. Display all employees with salary > 40,000 
+2. Show employee names starting with 'S' 
+3. Update salary by 15% for IT department 
+4. Delete employees who joined before 2019
+5. Find department-wise average salary 
+6. Count employees in each department 
+7. Display departments having more than 2 employees
+8. Find employees earning more than average salary 
+9. Find employee with highest salary
+
+
+-- 1) Display all employees with salary > 40,000
+SELECT *
+FROM Employee
+WHERE salary > 40000;
+
+
+-- 2) Show employee names starting with 'S'
+SELECT *
+FROM Employee
+WHERE name LIKE 'S%';
+
+
+-- 3) Update salary by 15% for IT department
+UPDATE Employee
+SET salary = salary * 1.15
+WHERE dept_id = (
+    SELECT dept_id
+    FROM Department
+    WHERE dept_name = 'IT'
+);
+
+COMMIT;
+
+
+-- 4) Delete employees who joined before 2019
+DELETE FROM Employee
+WHERE joining_date < '2019-01-01';
+
+COMMIT;
+
+
+-- 5) Find department-wise average salary
+SELECT d.dept_id, d.dept_name, AVG(e.salary) AS avg_salary
+FROM Department d
+LEFT JOIN Employee e ON d.dept_id = e.dept_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;
+
+
+-- 6) Count employees in each department
+SELECT d.dept_id, d.dept_name, COUNT(e.emp_id) AS total_employees
+FROM Department d
+LEFT JOIN Employee e ON d.dept_id = e.dept_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;
+
+
+-- 7) Display departments having more than 2 employees
+SELECT d.dept_id, d.dept_name, COUNT(e.emp_id) AS total_employees
+FROM Department d
+JOIN Employee e ON d.dept_id = e.dept_id
+GROUP BY d.dept_id, d.dept_name
+HAVING COUNT(e.emp_id) > 2;
+
+
+-- 8) Find employees earning more than average salary
+SELECT emp_id, name, dept_id, salary, joining_date
+FROM Employee
+WHERE salary > (SELECT AVG(salary) FROM Employee);
+
+
+-- 9) Find employee with highest salary
+SELECT emp_id, name, dept_id, salary, joining_date
+FROM Employee
+WHERE salary = (SELECT MAX(salary) FROM Employee);

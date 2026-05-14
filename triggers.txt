@@ -1,0 +1,155 @@
+Database Triggers 
+Implement and test triggers to maintain data integrity in the database.
+Schema: CREATE TABLE employee2(emp_id, emp_name ,salary )
+a) Trigger to Maintain Data Integrity
+b) Trigger to Prevent Deleting Employees with High Salary
+(Business Rule:Employees earning more than 50,000 cannot be deleted.)
+c) Trigger to Automatically Log Employee Inserts (Audit Integrity)
+d) Trigger to Automatically Set Default Salary
+
+
+-- Schema
+CREATE TABLE employee2 (
+    emp_id    INT PRIMARY KEY,
+    emp_name  VARCHAR(100),
+    salary    DECIMAL(10,2)
+);
+
+
+-- Audit table for insert logging
+CREATE TABLE employee2_audit (
+    audit_id   INT AUTO_INCREMENT PRIMARY KEY,
+    emp_id     INT,
+    emp_name   VARCHAR(100),
+    salary     DECIMAL(10,2),
+    action     VARCHAR(30),
+    log_date   DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--------------------------------------------------------------------------------
+-- a) Trigger to Maintain Data Integrity
+--    Rule: emp_name cannot be NULL, salary must be positive if provided
+--------------------------------------------------------------------------------
+DELIMITER $$
+
+CREATE TRIGGER trg_employee2_integrity_insert
+BEFORE INSERT ON employee2
+FOR EACH ROW
+BEGIN
+    IF NEW.emp_name IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Employee name cannot be NULL.';
+    END IF;
+
+    IF NEW.salary IS NOT NULL AND NEW.salary <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Salary must be greater than 0.';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_employee2_integrity_update
+BEFORE UPDATE ON employee2
+FOR EACH ROW
+BEGIN
+    IF NEW.emp_name IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Employee name cannot be NULL.';
+    END IF;
+
+    IF NEW.salary IS NOT NULL AND NEW.salary <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Salary must be greater than 0.';
+    END IF;
+END$$
+
+DELIMITER ;
+
+
+--------------------------------------------------------------------------------
+-- d) Trigger to Automatically Set Default Salary
+--    Rule: if salary is not given during insert, set it to 30000
+--------------------------------------------------------------------------------
+DELIMITER $$
+
+CREATE TRIGGER trg_employee2_default_salary
+BEFORE INSERT ON employee2
+FOR EACH ROW
+BEGIN
+    IF NEW.salary IS NULL THEN
+        SET NEW.salary = 30000;
+    END IF;
+END$$
+
+DELIMITER ;
+
+
+--------------------------------------------------------------------------------
+-- b) Trigger to Prevent Deleting Employees with High Salary
+--    Business Rule: Employees earning more than 50,000 cannot be deleted
+--------------------------------------------------------------------------------
+DELIMITER $$
+
+CREATE TRIGGER trg_employee2_no_delete_high_salary
+BEFORE DELETE ON employee2
+FOR EACH ROW
+BEGIN
+    IF OLD.salary > 50000 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Employees earning more than 50000 cannot be deleted.';
+    END IF;
+END$$
+
+DELIMITER ;
+
+
+--------------------------------------------------------------------------------
+-- c) Trigger to Automatically Log Employee Inserts (Audit Integrity)
+--------------------------------------------------------------------------------
+DELIMITER $$
+
+CREATE TRIGGER trg_employee2_audit_insert
+AFTER INSERT ON employee2
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee2_audit (emp_id, emp_name, salary, action, log_date)
+    VALUES (NEW.emp_id, NEW.emp_name, NEW.salary, 'INSERT', NOW());
+END$$
+
+DELIMITER ;
+
+
+--------------------------------------------------------------------------------
+-- Test the triggers
+--------------------------------------------------------------------------------
+
+-- Insert with salary given
+INSERT INTO employee2 (emp_id, emp_name, salary)
+VALUES (1, 'Amit', 45000);
+
+-- Insert without salary -> default salary will be set to 30000
+INSERT INTO employee2 (emp_id, emp_name)
+VALUES (2, 'Neha', NULL);
+
+-- This will fail because salary is negative
+-- INSERT INTO employee2 (emp_id, emp_name, salary)
+-- VALUES (3, 'Rahul', -1000);
+
+-- Insert high salary employee
+INSERT INTO employee2 (emp_id, emp_name, salary)
+VALUES (4, 'Pooja', 60000);
+
+COMMIT;
+
+-- Try deleting employees
+DELETE FROM employee2 WHERE emp_id = 1;  -- allowed
+-- DELETE FROM employee2 WHERE emp_id = 4;  -- blocked because salary > 50000
+
+COMMIT;
+
+
+--------------------------------------------------------------------------------
+-- Check results
+--------------------------------------------------------------------------------
+SELECT * FROM employee2;
+SELECT * FROM employee2_audit ORDER BY audit_id;

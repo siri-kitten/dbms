@@ -1,0 +1,146 @@
+﻿Account(acc_no, acc_holder, balance, branch_id)
+Branch(branch_id, branch_name, city)
+Transaction(txn_id, acc_no, amount, txn_type, txn_date)
+a)Insert at least 5 records
+	
+
+	 
+	b) Create all tables with:
+• PRIMARY KEY, FOREIGN KEY 
+• CHECK (balance > 0)
+	 
+	c) Add NOT NULL constraint to acc_holder
+	 
+	d) Rename column balance to acc_balance
+	 
+	e) Deposit ₹5000 into a specific account
+	 
+	f) Find total balance per branch
+	 
+	g) Count accounts per branch
+	 
+	h) Find account with highest balance
+	 
+	i) Find accounts having balance above average  
+	
+
+
+
+CREATE TABLE inst
+(
+    inst_id INT,
+    inst_name VARCHAR(20),
+    inst_salary DECIMAL(10,2)
+);
+
+CREATE TABLE department
+(
+    dept_id INT,
+    dept_name VARCHAR(20),
+    inst_id INT
+);
+
+INSERT INTO inst VALUES(1,'Vishwajeet',50000);
+INSERT INTO inst VALUES(2,'Sahil',51000);
+INSERT INTO inst VALUES(3,'Apurva',52000);
+INSERT INTO inst VALUES(4,'Rutuja',55000);
+INSERT INTO inst VALUES(5,'Shivam',40000);
+INSERT INTO inst VALUES(6,'Hemali',30000);
+INSERT INTO inst VALUES(7,'Anushka',60000);
+INSERT INTO inst VALUES(8,'Rituja',40000);
+INSERT INTO inst VALUES(9,'Omkar',45000);
+INSERT INTO inst VALUES(10,'Varad',50000);
+INSERT INTO inst VALUES(11,'Shreya',20000);
+INSERT INTO inst VALUES(12,'Krishna',45000);
+INSERT INTO inst VALUES(13,'Radha',30000);
+
+SELECT * FROM inst;
+
+INSERT INTO department VALUES(111,'Computer',1);
+INSERT INTO department VALUES(222,'IT',2);
+INSERT INTO department VALUES(333,'Electrical',3);
+INSERT INTO department VALUES(444,'Mechanical',4);
+INSERT INTO department VALUES(555,'Civil',5);
+INSERT INTO department VALUES(666,'AIML',6);
+INSERT INTO department VALUES(777,'AIDS',7);
+INSERT INTO department VALUES(888,'ECE',8);
+INSERT INTO department VALUES(999,'ENTC',9);
+
+SELECT * FROM department;
+
+SELECT * 
+FROM inst 
+INNER JOIN department 
+ON inst.inst_id = department.inst_id;
+
+SELECT * 
+FROM inst 
+LEFT JOIN department 
+ON inst.inst_id = department.inst_id;
+
+SELECT * 
+FROM department 
+LEFT JOIN inst 
+ON inst.inst_id = department.inst_id;
+
+SELECT * 
+FROM department 
+RIGHT JOIN inst 
+ON inst.inst_id = department.inst_id;
+
+-- MySQL does not support FULL JOIN directly
+SELECT * 
+FROM department 
+LEFT JOIN inst 
+ON inst.inst_id = department.inst_id
+
+UNION
+
+SELECT * 
+FROM department 
+RIGHT JOIN inst 
+ON inst.inst_id = department.inst_id;
+
+SELECT inst_name 
+FROM inst 
+WHERE inst_salary = (SELECT MAX(inst_salary) FROM inst);
+
+SELECT inst_name 
+FROM inst 
+WHERE inst_id IN (SELECT inst_id FROM department);
+
+CREATE VIEW inst_view AS
+SELECT inst_name, inst_salary
+FROM inst
+WHERE inst_salary > 50000;
+
+SELECT * FROM inst_view;
+
+UPDATE inst_view
+SET inst_salary = 55000
+WHERE inst_name='Sakshi';
+
+SELECT * FROM inst_view;
+
+DROP VIEW IF EXISTS inst_view;
+
+CREATE VIEW inst_view AS
+SELECT inst_id, inst_name, inst_salary
+FROM inst
+WHERE inst_salary > 40000;
+
+SELECT * FROM inst_view;
+
+SELECT DISTINCT dept_name
+FROM department;
+
+SELECT AVG(inst_salary)
+FROM inst;
+
+SELECT COUNT(inst_id)
+FROM department
+WHERE dept_name='IT';
+
+SELECT SUM(inst_salary)
+FROM inst, department
+WHERE dept_name='Computer';

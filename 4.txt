@@ -1,0 +1,69 @@
+Consider tables:
+Customer(customer_id, customer_name, city)
+Orders(order_id, customer_id, amount, order_date)
+Write SQL queries to:
+1. Display customers from 'Mumbai' 
+2. Show orders with amount > 5000 
+3. Update order amount by 10% 
+4. Delete orders before 2021
+5. Find total order amount 
+6. Find average order amount per customer 
+7. Display customers having more than 2 orders 
+8. Find customers who placed orders 
+9. Find highest order amount
+
+
+-- 1) Display customers from 'Mumbai'
+SELECT *
+FROM Customer
+WHERE city = 'Mumbai';
+
+
+-- 2) Show orders with amount > 5000
+SELECT *
+FROM Orders
+WHERE amount > 5000;
+
+
+-- 3) Update order amount by 10%
+UPDATE Orders
+SET amount = amount * 1.10;
+
+COMMIT;
+
+
+-- 4) Delete orders before 2021
+DELETE FROM Orders
+WHERE order_date < '2021-01-01';
+
+COMMIT;
+
+
+-- 5) Find total order amount
+SELECT SUM(amount) AS total_order_amount
+FROM Orders;
+
+
+-- 6) Find average order amount per customer
+SELECT customer_id, AVG(amount) AS avg_order_amount
+FROM Orders
+GROUP BY customer_id;
+
+
+-- 7) Display customers having more than 2 orders
+SELECT c.customer_id, c.customer_name, COUNT(o.order_id) AS total_orders
+FROM Customer c
+JOIN Orders o ON c.customer_id = o.customer_id
+GROUP BY c.customer_id, c.customer_name
+HAVING COUNT(o.order_id) > 2;
+
+
+-- 8) Find customers who placed orders
+SELECT DISTINCT c.customer_id, c.customer_name
+FROM Customer c
+JOIN Orders o ON c.customer_id = o.customer_id;
+
+
+-- 9) Find highest order amount
+SELECT MAX(amount) AS highest_order_amount
+FROM Orders;

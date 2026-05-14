@@ -1,0 +1,149 @@
+Schema:
+Patient(patient_id, name, age, disease, doctor_id)
+Doctor(doctor_id, doctor_name, specialization)
+Appointment(app_id, patient_id, doctor_id, app_date)
+
+a) Insert 5 patients and doctors 
+b) Create tables with: 
+   a. PRIMARY KEY, FOREIGN KEY 
+   b. CHECK (age > 0) 
+c) Add UNIQUE constraint on doctor_name
+d) List doctors with no patients
+e) Update disease of a patient 
+f) Delete appointments older than 2021
+g) Count patients per doctor 
+h) Find average age of patients 
+i) Display doctors handling more than 2 patients
+j) Find patients treated by a specific doctor
+k) Find doctor with maximum patients 
+l) Find patients older than average age
+
+
+-- a) Create tables with PRIMARY KEY, FOREIGN KEY, CHECK (age > 0)
+
+CREATE TABLE Doctor (
+    doctor_id       INT PRIMARY KEY,
+    doctor_name     VARCHAR(100) NOT NULL,
+    specialization  VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Patient (
+    patient_id  INT PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL,
+    age         INT CHECK (age > 0),
+    disease     VARCHAR(100),
+    doctor_id   INT,
+    CONSTRAINT fk_patient_doctor
+        FOREIGN KEY (doctor_id) REFERENCES Doctor(doctor_id)
+);
+
+CREATE TABLE Appointment (
+    app_id      INT PRIMARY KEY,
+    patient_id  INT,
+    doctor_id   INT,
+    app_date    DATE NOT NULL,
+    CONSTRAINT fk_app_patient
+        FOREIGN KEY (patient_id) REFERENCES Patient(patient_id),
+    CONSTRAINT fk_app_doctor
+        FOREIGN KEY (doctor_id) REFERENCES Doctor(doctor_id)
+);
+
+
+-- b) Insert 5 doctors and 5 patients
+
+INSERT INTO Doctor VALUES (1, 'Dr. Meera Sharma', 'Cardiology');
+INSERT INTO Doctor VALUES (2, 'Dr. Arjun Verma', 'Neurology');
+INSERT INTO Doctor VALUES (3, 'Dr. Priya Nair', 'Orthopedics');
+INSERT INTO Doctor VALUES (4, 'Dr. Ramesh Gupta', 'Dermatology');
+INSERT INTO Doctor VALUES (5, 'Dr. Anita Joshi', 'Pediatrics');
+
+INSERT INTO Patient VALUES (101, 'Aman Singh', 35, 'Fever', 1);
+INSERT INTO Patient VALUES (102, 'Neha Kapoor', 28, 'Migraine', 2);
+INSERT INTO Patient VALUES (103, 'Rahul Mehta', 42, 'Back Pain', 3);
+INSERT INTO Patient VALUES (104, 'Pooja Desai', 22, 'Skin Allergy', 4);
+INSERT INTO Patient VALUES (105, 'Karan Rao', 12, 'Cold', 5);
+
+-- Sample appointments
+INSERT INTO Appointment VALUES (1001, 101, 1, '2020-12-15');
+INSERT INTO Appointment VALUES (1002, 102, 2, '2021-03-10');
+INSERT INTO Appointment VALUES (1003, 103, 3, '2022-06-05');
+INSERT INTO Appointment VALUES (1004, 101, 1, '2023-01-18');
+INSERT INTO Appointment VALUES (1005, 104, 4, '2024-08-22');
+INSERT INTO Appointment VALUES (1006, 105, 5, '2024-09-01');
+INSERT INTO Appointment VALUES (1007, 101, 1, '2024-10-10');
+
+COMMIT;
+
+
+-- c) Add UNIQUE constraint on doctor_name
+ALTER TABLE Doctor
+ADD CONSTRAINT uq_doctor_name UNIQUE (doctor_name);
+
+
+-- d) List doctors with no patients
+SELECT d.doctor_id, d.doctor_name, d.specialization
+FROM Doctor d
+LEFT JOIN Patient p ON d.doctor_id = p.doctor_id
+WHERE p.patient_id IS NULL;
+
+
+-- e) Update disease of a patient
+UPDATE Patient
+SET disease = 'Asthma'
+WHERE patient_id = 101;
+
+COMMIT;
+
+
+-- f) Delete appointments older than 2021
+DELETE FROM Appointment
+WHERE app_date < '2021-01-01';
+
+COMMIT;
+
+
+-- g) Count patients per doctor
+SELECT d.doctor_id, d.doctor_name, COUNT(p.patient_id) AS total_patients
+FROM Doctor d
+LEFT JOIN Patient p ON d.doctor_id = p.doctor_id
+GROUP BY d.doctor_id, d.doctor_name
+ORDER BY d.doctor_id;
+
+
+-- h) Find average age of patients
+SELECT AVG(age) AS average_age
+FROM Patient;
+
+
+-- i) Display doctors handling more than 2 patients
+SELECT d.doctor_id, d.doctor_name, COUNT(p.patient_id) AS total_patients
+FROM Doctor d
+JOIN Patient p ON d.doctor_id = p.doctor_id
+GROUP BY d.doctor_id, d.doctor_name
+HAVING COUNT(p.patient_id) > 2;
+
+
+-- j) Find patients treated by a specific doctor
+-- Example: doctor_id = 1
+SELECT p.patient_id, p.name, p.age, p.disease
+FROM Patient p
+WHERE p.doctor_id = 1;
+
+
+-- k) Find doctor with maximum patients
+-- Note: MySQL does not support ROWNUM; use LIMIT instead
+SELECT doctor_id, doctor_name, total_patients
+FROM (
+    SELECT d.doctor_id, d.doctor_name, COUNT(p.patient_id) AS total_patients
+    FROM Doctor d
+    LEFT JOIN Patient p ON d.doctor_id = p.doctor_id
+    GROUP BY d.doctor_id, d.doctor_name
+    ORDER BY COUNT(p.patient_id) DESC
+) AS ranked_doctors
+LIMIT 1;
+
+
+-- l) Find patients older than average age
+SELECT patient_id, name, age, disease
+FROM Patient
+WHERE age > (SELECT AVG(age) FROM Patient);
